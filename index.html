@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Coach — Daily System</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#09090F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Coach">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#09090F;--sur:#111118;--card:#17171F;--bor:#1F1F32;--acc:#F97316;--pur:#8B5CF6;--txt:#F0EEF8;--mut:#7A7A96;--ok:#22C55E;--war:#FBBF24}
+body{background:var(--bg);color:var(--txt);font-family:-apple-system,'Segoe UI',system-ui,sans-serif;overflow-x:hidden;padding-bottom:68px}
+.page{display:none;min-height:calc(100vh - 68px)}
+.page.on{display:block}
+/* NAV */
+nav{position:fixed;bottom:0;left:0;right:0;background:#0C0C17;border-top:1px solid var(--bor);display:flex;height:68px;z-index:100;safe-area-inset-bottom:env(safe-area-inset-bottom)}
+.nb{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:none;border:none;border-top:2px solid transparent;color:var(--mut);font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;transition:color .2s}
+.nb.on{color:var(--acc);border-top-color:var(--acc)}
+.nb .ic{font-size:20px}
+/* LAYOUT */
+.hdr{padding:18px 16px 14px;border-bottom:1px solid var(--bor);background:var(--sur)}
+.lbl{font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--mut);text-transform:uppercase;margin-bottom:6px}
+.sec{padding:14px 16px 0}
+/* CARDS */
+.card{background:var(--card);border:1px solid var(--bor);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+.cfire{background:#180D05;border:1px solid #7C2D12;border-radius:12px;padding:14px 16px;margin-bottom:10px}
+.cpur{background:#110D1F;border:1px solid #4C1D95;border-radius:12px;padding:14px 16px;margin-bottom:10px}
+/* BUTTONS */
+.btn{background:var(--acc);border:none;border-radius:10px;padding:13px 20px;color:#fff;font-weight:700;font-size:14px;cursor:pointer;width:100%}
+.gbtn{background:var(--card);border:1px solid var(--bor);border-radius:8px;padding:8px 16px;color:var(--txt);font-size:13px;cursor:pointer}
+.sbtn{background:#1A0E06;border:1px solid #7C2D12;border-radius:8px;padding:7px 14px;color:var(--acc);font-weight:700;font-size:12px;cursor:pointer}
+.sbtn.ok{background:#0F2A0F;border-color:var(--ok);color:var(--ok)}
+/* DAYS */
+.days{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.db{width:42px;height:42px;border-radius:10px;border:none;cursor:pointer;background:var(--card);color:var(--mut);font-size:11px;font-weight:700;transition:all .15s}
+.db.on{background:var(--acc);color:#fff}
+/* EXERCISES */
+.exc{background:var(--sur);border-radius:10px;padding:12px 14px;margin-bottom:8px;border-left:3px solid var(--acc);display:flex;gap:12px;transition:opacity .2s}
+.exc.ticked{opacity:.5;border-left-color:var(--ok)}
+.chk{width:26px;height:26px;border-radius:7px;border:2px solid var(--bor);background:var(--card);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px;font-size:15px;transition:all .15s}
+.chk.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.enm{font-weight:700;font-size:14px;margin-bottom:7px}
+.ebdg{display:flex;gap:6px;flex-wrap:wrap}
+.b{border-radius:6px;padding:2px 8px;font-size:11px;font-weight:700}
+.bb{background:#0A2240;color:#60A5FA}
+.bg{background:#0A2A0A;color:#4ADE80}
+.ba{background:#2A1E00;color:var(--war)}
+.enote{font-size:12px;color:var(--mut);margin-top:6px;line-height:1.5}
+/* PROGRESS BAR */
+.pbwrap{background:#1A1A28;border-radius:100px;height:7px;overflow:hidden;margin:10px 0}
+.pb{height:100%;background:var(--acc);border-radius:100px;transition:width .3s}
+.pb.full{background:var(--ok)}
+/* TIMELINE */
+.tl{display:flex;gap:12px;padding:9px 0;border-bottom:1px solid var(--bor)}
+.tl:last-child{border-bottom:none}
+.dot{width:8px;height:8px;border-radius:50%;margin-top:6px;flex-shrink:0}
+/* GRID */
+.wkgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:10px}
+.wkc{aspect-ratio:1;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:var(--mut);background:var(--card);border:1px solid var(--bor);line-height:1.3}
+.wkc.done{background:#0A2A0A;border-color:var(--ok);color:var(--ok)}
+.wkc.rest{opacity:.4}
+.wkc.now{border-color:var(--acc)}
+.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cc{aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--mut)}
+.cc.done{background:var(--acc);color:#fff;font-weight:700}
+.cc.now{outline:2px solid var(--acc)}
+/* STATS */
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sc{background:var(--card);border-radius:10px;padding:12px 14px}
+.sv{font-size:26px;font-weight:800;line-height:1.1}
+/* INPUT */
+.inp{background:#1A1A28;border:1px solid var(--bor);border-radius:8px;padding:10px 12px;color:var(--txt);font-size:14px;width:100%;outline:none}
+.sel{background:#1A1A28;border:1px solid var(--bor);border-radius:8px;padding:10px 12px;color:var(--txt);font-size:14px;width:100%;outline:none}
+.tinp{background:var(--sur);border:1px solid var(--bor);border-radius:8px;padding:10px 12px;color:var(--acc);font-size:24px;font-weight:800;outline:none}
+/* TOGGLE */
+.tgl{width:50px;height:28px;border-radius:14px;background:#2A2A40;cursor:pointer;position:relative;border:none;flex-shrink:0;transition:background .2s}
+.tgl.on{background:var(--acc)}
+.tth{position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .2s}
+.tgl.on .tth{left:26px}
+/* PILL */
+.pill{display:inline-flex;align-items:center;border-radius:20px;padding:3px 10px;font-size:11px;font-weight:700}
+.pa{background:rgba(249,115,22,.15);color:var(--acc)}
+.ps{background:rgba(34,197,94,.15);color:var(--ok)}
+/* TOAST */
+#toast{position:fixed;bottom:78px;left:50%;transform:translateX(-50%) translateY(16px);background:var(--acc);color:#fff;padding:10px 20px;border-radius:10px;font-weight:700;font-size:13px;z-index:999;opacity:0;transition:all .3s;white-space:nowrap;max-width:90vw;text-align:center;pointer-events:none}
+/* LOADING */
+#ldr{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:999}
+.if-card{background:var(--card);border:1px solid var(--bor);border-radius:10px;padding:12px 14px;margin-bottom:8px}
+.if-lbl{font-size:11px;color:var(--acc);font-weight:700;margin-bottom:4px}
+.then-lbl{font-size:13px;color:#D0D0E8;line-height:1.55}
+.row2{display:flex;gap:10px}
+.row2>*{flex:1}
+.mt{margin-top:16px}
+.info-box{background:#101825;border-radius:10px;padding:12px 14px;margin-bottom:10px}
+</style>
+</head>
+<body>
+
+<div id="ldr">
+  <div style="font-size:52px">🔥</div>
+  <div style="color:var(--acc);font-weight:800;font-size:18px;letter-spacing:.1em">LOADING YOUR SYSTEM</div>
+</div>
+
+<!-- HOME -->
+<div class="page" id="p-home">
+  <div class="hdr">
+    <div class="lbl" id="h-date"></div>
+    <div style="font-size:22px;font-weight:800">Good morning, <span style="color:var(--acc)" id="h-name">Ankur</span> 🔥</div>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:10px">
+      <span style="font-size:28px">🔥</span>
+      <span style="font-size:26px;font-weight:800;color:var(--acc)" id="h-streak">0</span>
+      <span style="color:var(--mut);font-size:13px">day streak</span>
+      <button class="sbtn" id="gym-btn" onclick="markGym()" style="margin-left:auto">Mark gym done</button>
+    </div>
+  </div>
+  <div class="sec">
+    <div class="cfire" id="h-tip"></div>
+    <div class="card" id="h-preview"></div>
+    <div class="card">
+      <div class="lbl">Your Daily System</div>
+      <div id="h-sched"></div>
+    </div>
+  </div>
+</div>
+
+<!-- WORKOUT -->
+<div class="page" id="p-workout">
+  <div class="hdr">
+    <div class="lbl" id="w-split-lbl">Build Muscle — Weekly Split</div>
+    <div class="days" id="w-days"></div>
+  </div>
+  <div class="sec">
+    <div class="card" id="w-hdr"></div>
+    <div class="pbwrap"><div class="pb" id="w-pb" style="width:0%"></div></div>
+    <div class="lbl" id="w-ex-lbl" style="margin-bottom:6px"></div>
+    <div id="w-exs"></div>
+    <div class="cpur mt" id="w-tip"></div>
+  </div>
+</div>
+
+<!-- PROGRESS -->
+<div class="page" id="p-progress">
+  <div class="hdr">
+    <div class="lbl">Your Progress</div>
+    <div style="font-size:22px;font-weight:800">Tracking</div>
+  </div>
+  <div class="sec">
+    <div class="card">
+      <div class="lbl">Current Streak</div>
+      <div style="display:flex;align-items:center;gap:14px;padding:6px 0">
+        <span style="font-size:44px">🔥</span>
+        <div>
+          <div style="font-size:44px;font-weight:800;color:var(--acc);line-height:1" id="pg-streak">0</div>
+          <div style="font-size:13px;color:var(--mut)">consecutive gym days</div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="lbl">This Week</div>
+      <div class="wkgrid" id="pg-week"></div>
+      <div id="pg-week-sum" style="font-size:13px;color:var(--mut);text-align:center;padding-top:4px"></div>
+    </div>
+    <div class="card">
+      <div class="lbl" id="pg-month-lbl"></div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:8px">
+        <div style="font-size:10px;color:var(--mut);text-align:center">M</div><div style="font-size:10px;color:var(--mut);text-align:center">T</div><div style="font-size:10px;color:var(--mut);text-align:center">W</div><div style="font-size:10px;color:var(--mut);text-align:center">T</div><div style="font-size:10px;color:var(--mut);text-align:center">F</div><div style="font-size:10px;color:var(--mut);text-align:center">S</div><div style="font-size:10px;color:var(--mut);text-align:center">S</div>
+      </div>
+      <div class="calgrid" id="pg-cal"></div>
+    </div>
+    <div class="card">
+      <div class="lbl">Stats</div>
+      <div class="sgrid">
+        <div class="sc"><div style="font-size:11px;color:var(--mut)">Total sessions</div><div class="sv" style="color:var(--acc)" id="st-total">0</div><div style="font-size:12px;color:var(--mut)">all time</div></div>
+        <div class="sc"><div style="font-size:11px;color:var(--mut)">This month</div><div class="sv" style="color:var(--pur)" id="st-month">0</div><div style="font-size:12px;color:var(--mut)">sessions</div></div>
+        <div class="sc"><div style="font-size:11px;color:var(--mut)">This week</div><div class="sv" style="color:var(--ok)" id="st-week">0</div><div style="font-size:12px;color:var(--mut)">sessions</div></div>
+        <div class="sc"><div style="font-size:11px;color:var(--mut)">Best streak</div><div class="sv" style="color:var(--war)" id="st-best">0</div><div style="font-size:12px;color:var(--mut)">days</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TIPS -->
+<div class="page" id="p-tips">
+  <div class="hdr">
+    <div class="lbl">Your Coaching System</div>
+    <div style="font-size:22px;font-weight:800">Tips & Rules</div>
+  </div>
+  <div class="sec">
+    <div class="lbl">If–Then Decision Rules</div>
+    <p style="font-size:13px;color:var(--mut);margin-bottom:12px;line-height:1.5">Pre-decided responses. When the moment hits — you execute, you don't think.</p>
+    <div id="if-rules"></div>
+    <div class="lbl mt">Behavioral Science Tips</div>
+    <div class="cfire">
+      <div style="font-size:11px;color:var(--mut);margin-bottom:6px" id="bt-ctr">1 / 15</div>
+      <div style="font-weight:800;font-size:15px;color:var(--acc);margin-bottom:6px" id="bt-title"></div>
+      <div style="font-size:13px;color:#B8B8D0;line-height:1.65" id="bt-body"></div>
+      <div style="display:flex;gap:10px;align-items:center;margin-top:12px">
+        <button class="gbtn" onclick="prevBT()">← Prev</button>
+        <span style="flex:1;text-align:center;font-size:12px;color:var(--mut)" id="bt-dots"></span>
+        <button class="gbtn" onclick="nextBT()">Next →</button>
+      </div>
+    </div>
+    <div class="lbl mt">Workout Science Tips</div>
+    <div class="cpur">
+      <div style="font-size:11px;color:var(--mut);margin-bottom:6px" id="wt-ctr">1 / 15</div>
+      <div style="font-weight:800;font-size:15px;color:var(--pur);margin-bottom:6px" id="wt-title"></div>
+      <div style="font-size:13px;color:#B8B8D0;line-height:1.65" id="wt-body"></div>
+      <div style="display:flex;gap:10px;align-items:center;margin-top:12px">
+        <button class="gbtn" onclick="prevWT()">← Prev</button>
+        <span style="flex:1;text-align:center;font-size:12px;color:var(--mut)" id="wt-dots"></span>
+        <button class="gbtn" onclick="nextWT()">Next →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PROFILE -->
+<div class="page" id="p-profile">
+  <div class="hdr">
+    <div class="lbl">Stats & Alarms</div>
+    <div style="font-size:22px;font-weight:800">Profile</div>
+  </div>
+  <div class="sec">
+    <div class="card"><div class="lbl">Name</div><input class="inp" id="pf-name" placeholder="Your name"></div>
+    <div class="row2">
+      <div class="card"><div class="lbl">Weight (kg)</div><input class="inp" id="pf-wt" type="number" placeholder="75"></div>
+      <div class="card"><div class="lbl">Height (cm)</div><input class="inp" id="pf-ht" type="number" placeholder="175"></div>
+    </div>
+    <div class="card"><div class="lbl">Age</div><input class="inp" id="pf-age" type="number" placeholder="30"></div>
+    <div class="card"><div class="lbl">Fitness Goal</div>
+      <select class="sel" id="pf-goal">
+        <option value="Build Muscle">Build Muscle</option>
+        <option value="Fat Loss">Fat Loss</option>
+        <option value="General Fitness">General Fitness</option>
+      </select>
+    </div>
+    <div class="card" id="pf-nums" style="display:none">
+      <div class="lbl">Your Numbers</div>
+      <div class="sgrid" id="pf-stats"></div>
+    </div>
+    <button class="btn" onclick="saveProfile()" style="margin-bottom:16px">Save Profile ✓</button>
+
+    <div class="lbl mt">Alarm Reminders</div>
+    <p style="font-size:13px;color:var(--mut);margin-bottom:10px;line-height:1.5">These fire <strong style="color:var(--txt)">while the app is open</strong>. For true background alarms, also set matching alarms in your phone's Clock app.</p>
+    <div class="card"><div class="lbl">📓 Journal Reminder</div><div style="font-size:12px;color:var(--mut);margin-bottom:8px">Wind down + plan tomorrow</div><input type="time" class="tinp" id="al-j" value="21:30" onchange="saveAlarms()"></div>
+    <div class="card"><div class="lbl">⏰ Wake Alarm</div><div style="font-size:12px;color:var(--mut);margin-bottom:8px">Feet on floor in 60 seconds</div><input type="time" class="tinp" id="al-w" value="05:45" onchange="saveAlarms()"></div>
+    <div class="card"><div class="lbl">🏋️ Gym Reminder</div><div style="font-size:12px;color:var(--mut);margin-bottom:8px">Out the door right now</div><input type="time" class="tinp" id="al-g" value="06:00" onchange="saveAlarms()"></div>
+    <div class="card"><div style="display:flex;align-items:center;gap:12px">
+      <div style="flex:1"><div style="font-weight:700;font-size:14px" id="nt-lbl">In-app Reminders</div><div style="font-size:12px;color:var(--mut);margin-top:2px">Fires when screen is on this app</div></div>
+      <button class="tgl" id="nt-tgl" onclick="toggleNotif()"><div class="tth"></div></button>
+    </div></div>
+    <div class="info-box">
+      <div class="lbl">Install as Android App</div>
+      <div style="font-size:13px;color:var(--mut);line-height:1.7">1. Open this page in <strong style="color:var(--txt)">Chrome</strong><br>2. Tap the <strong style="color:var(--txt)">⋮ menu</strong> (top right)<br>3. Tap <strong style="color:var(--txt)">"Add to Home screen"</strong><br>4. Tap <strong style="color:var(--txt)">"Install"</strong><br>It will appear on your home screen like a real app.</div>
+    </div>
+    <button class="btn" style="background:#7C2D12;margin-bottom:24px" onclick="if(confirm('Reset streak to 0?')){S.streak=0;save();rHome();rProg();toast('Streak reset.')}">Reset Streak</button>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <button class="nb on" onclick="go('home')" id="nb-home"><span class="ic">🏠</span>Home</button>
+  <button class="nb" onclick="go('workout')" id="nb-workout"><span class="ic">💪</span>Workout</button>
+  <button class="nb" onclick="go('progress')" id="nb-progress"><span class="ic">📊</span>Progress</button>
+  <button class="nb" onclick="go('tips')" id="nb-tips"><span class="ic">⚡</span>Tips</button>
+  <button class="nb" onclick="go('profile')" id="nb-profile"><span class="ic">👤</span>Profile</button>
+</nav>
+<div id="toast"></div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────
+const BT=[
+  {t:"The Phone Sandwich is killing your mornings",b:"Scrolling before bed suppresses melatonin. Checking your phone within 5 minutes of waking hijacks your dopamine before you've done a single intentional act. Break both ends."},
+  {t:"No set time = no gym. It's that simple.",b:"Unscheduled intentions don't compete with scheduled life. Your gym session is a 6AM appointment — treat it like a client meeting. Cancelling it needs a serious reason."},
+  {t:"You've been quitting at the wrong moment",b:"Physique changes take 8–12 weeks. You've been stopping at weeks 3–4 — right when neural pathways are forming. You're leaving compound interest on the table every single time."},
+  {t:"This is a scheduling problem, not a willpower problem",b:"Willpower depletes. Systems don't. When gym time is fixed at 6AM, the decision is already made — your brain doesn't have to negotiate."},
+  {t:"Identity before action",b:"Stop saying 'I'm trying to go to the gym.' Start saying 'I go to the gym at 6AM.' The brain follows the identity you give it. Change the label, change the behaviour."},
+  {t:"The morning routine starts the night before",b:"Laying out your clothes, writing tomorrow's plan, and putting your phone outside the room — these three acts at 10PM determine whether 5:45AM is hard or automatic."},
+  {t:"Your journal closes the day mentally",b:"Your brain keeps processing unresolved thoughts at midnight. A 15-minute journal entry at 9:30PM completes the loop, lowers cortisol, and lets you fall asleep faster."},
+  {t:"Never miss twice — that's the only rule",b:"One missed session is an accident. Two is the start of a new (bad) habit. The recovery protocol is the system, not the original plan."},
+  {t:"Tiredness at 5:45AM is neurological, not physical",b:"Sleep inertia peaks in the first 90 seconds. Once you're vertical and moving, your body has the energy. Your brain is running a comfort program — override it: feet → floor → water → go."},
+  {t:"Streak-based wins beat results-based wins",b:"Your brain gets feedback from a streak every single day. Physique feedback comes every 8 weeks. Track what gives you daily signal — show-up rate, not the mirror."},
+  {t:"Variable reward loops are impossible to stop naturally",b:"Instagram and YouTube use the same mechanism as slot machines — unpredictable rewards that keep you pulling the lever. You can't out-willpower a slot machine. Remove it from the bedroom."},
+  {t:"The 10-minute morning moment is an anchor",b:"Coffee and connection with your wife before you leave gives your morning warmth and purpose. You're not grinding at 5:45AM — you're winning the day before most people are awake."},
+  {t:"Dopamine runs on anticipation, not completion",b:"Your brain releases dopamine when it predicts a reward is coming — not when it arrives. Plan your gym sessions the night before so your brain fires up in anticipation each morning."},
+  {t:"The recovery protocol is part of the plan",b:"Late night, sick day, travel — these don't break the system. They're disruptions the system is designed to survive. The rule: next day, you go. No exceptions."},
+  {t:"Measure lead metrics, not lag metrics",b:"Body change (lag) takes 12 weeks to show. Gym sessions this week (lead) shows up immediately. Measuring the wrong thing is why you quit. Measure sessions, not physique."},
+];
+const WT=[
+  {t:"Progressive overload is the only law that matters",b:"Add one rep, or 2.5kg, each week. That's muscle growth. Everything else is secondary."},
+  {t:"Compound lifts first, isolation last",b:"Squats, deadlifts, bench, rows recruit the most muscle fibre. Do them fresh when strength is highest. Curls come after."},
+  {t:"Rest 60–90s for size, 2–3 mins for strength",b:"Shorter rest keeps metabolic stress high (hypertrophy). Longer rest lets you lift heavier (strength). Know what you're training for."},
+  {t:"Protein: 1.6–2.2g per kg of bodyweight daily",b:"Below this, your muscles don't have the building blocks to grow regardless of training. Non-negotiable for any goal."},
+  {t:"Sleep is where muscle is actually built",b:"Growth hormone peaks in deep sleep. 7–8 hours isn't a lifestyle choice — it's a training variable. Less sleep = less gains."},
+  {t:"Slow the eccentric phase to 3 seconds",b:"The lowering phase creates the most muscle damage — the stimulus for growth. Most people rush it. 3 seconds down = double the stimulus per rep."},
+  {t:"Warm up: 5 mins cardio + dynamic stretches",b:"Cold muscle fibre tears differently to warm. 5 minutes on the bike and leg swings, arm circles — not static stretching before lifting."},
+  {t:"Deload every 8–10 weeks",b:"Reduce volume by 40% for one week. Your nervous system recovers, joints recover, and you come back stronger. This isn't optional — it's part of progression."},
+  {t:"Track your lifts. Every session.",b:"Memory isn't reliable over 8 weeks. A notes app with last week's numbers tells you exactly what to beat today. What gets measured gets improved."},
+  {t:"DOMS peaks at 24–48 hours, not immediately",b:"Soreness the next morning means you stressed the muscle. That's the signal. It's not injury — it's adaptation. Train through mild soreness; rest for sharp pain."},
+  {t:"Legs release the most testosterone",b:"Squats and deadlifts trigger a systemic hormonal response that benefits your entire body. Skipping legs doesn't just leave gains on the table — it caps your upper body too."},
+  {t:"Hydration: 500ml before, sip throughout",b:"A 2% drop in hydration reduces strength output by 6–8%. Start your session already hydrated, not trying to catch up during it."},
+  {t:"Form before weight, always",b:"A lighter lift done correctly builds more muscle than a heavy lift done wrong. Ego lifts with poor form train the wrong muscles and lead to injury that sets you back weeks."},
+  {t:"Active recovery on rest days accelerates progress",b:"A 20–30 minute walk increases blood flow to muscles, removing waste products and speeding repair. Rest day ≠ bed day."},
+  {t:"Core is more than abs",b:"Lower back, obliques, transverse abdominis, and glutes are all 'core'. Train them all. A strong midsection protects your spine on every heavy compound lift."},
+];
+const IF_THEN=[
+  {i:"Feeling tired at alarm",t:"Commit to 20 minutes only. You'll almost always stay the full session once you start."},
+  {i:"Slept late the night before",t:"Wake within 30 mins of your target. You don't negotiate with the alarm — ever."},
+  {i:"Missed yesterday's session",t:"Never miss twice. Period. Yesterday is done. Today you go."},
+  {i:"Zero motivation",t:"The only decision is putting your shoes on. That's it. Shoes on, out the door."},
+  {i:"Late client meeting night before",t:"Tomorrow you go regardless. Tonight you set tomorrow's clothes out before bed."},
+];
+const SCHED=[
+  {tm:"9:30 PM",lb:"Wind down begins. No new work.",ic:"🌙",ph:"n"},
+  {tm:"9:30–10:00 PM",lb:"Journal + plan tomorrow",ic:"📓",ph:"n"},
+  {tm:"10:00 PM",lb:"Phone outside the bedroom",ic:"📵",ph:"n"},
+  {tm:"10:00–10:30 PM",lb:"Time with wife — no screens",ic:"❤️",ph:"n"},
+  {tm:"10:30 PM",lb:"Lights out",ic:"💤",ph:"n"},
+  {tm:"5:45 AM",lb:"One alarm. Feet on floor in 60 seconds.",ic:"⏰",ph:"m",hi:true},
+  {tm:"5:45–5:50 AM",lb:"Water + gym clothes on (already laid out)",ic:"💧",ph:"m"},
+  {tm:"5:50–6:00 AM",lb:"10 mins with wife — coffee & connection",ic:"☕",ph:"m"},
+  {tm:"6:00 AM",lb:"Out the door",ic:"🚪",ph:"m"},
+  {tm:"6:10–7:00 AM",lb:"GYM",ic:"🏋️",ph:"m",hi:true},
+  {tm:"7:00–7:20 AM",lb:"Shower + get ready",ic:"🚿",ph:"m"},
+  {tm:"7:20–7:40 AM",lb:"Breakfast — phone allowed now",ic:"🍳",ph:"m"},
+  {tm:"8:00 AM",lb:"Work begins",ic:"💼",ph:"m"},
+];
+const PLANS={
+  "Build Muscle":{
+    split:["Chest + Triceps","Back + Biceps","Rest","Legs","Shoulders + Arms","Full Body","Rest"],
+    days:{
+      "Chest + Triceps":[
+        {n:"Barbell / DB Bench Press",s:4,r:"8–10",rs:"90s",nt:"Lead with chest, not shoulders"},
+        {n:"Incline DB Press",s:3,r:"10",rs:"90s",nt:"Upper chest development"},
+        {n:"Cable Fly or Pec Deck",s:3,r:"12–15",rs:"60s",nt:"Full stretch at bottom, squeeze at top"},
+        {n:"Tricep Pushdown (rope)",s:3,r:"12",rs:"60s",nt:"Lock elbow at side, extend fully"},
+        {n:"Skull Crushers",s:3,r:"10",rs:"60s",nt:"Lower slowly — 3 sec eccentric"},
+        {n:"Dips (weighted if possible)",s:3,r:"10–12",rs:"60s",nt:"Lean forward slightly for chest emphasis"},
+      ],
+      "Back + Biceps":[
+        {n:"Deadlift or Romanian Deadlift",s:4,r:"6–8",rs:"2 min",nt:"Hinge at hips, keep bar close"},
+        {n:"Pull-ups or Lat Pulldown",s:4,r:"8–10",rs:"90s",nt:"Full stretch at top, drive elbows down"},
+        {n:"Seated Cable Row",s:3,r:"10–12",rs:"90s",nt:"Chest up, squeeze shoulder blades together"},
+        {n:"Dumbbell Row",s:3,r:"10 each",rs:"60s",nt:"Drive elbow back, not just the arm"},
+        {n:"Barbell Curl",s:3,r:"10",rs:"60s",nt:"Full supination at the top"},
+        {n:"Hammer Curl",s:3,r:"12",rs:"60s",nt:"Neutral grip — targets brachialis"},
+      ],
+      "Legs":[
+        {n:"Barbell Squat",s:4,r:"8–10",rs:"2 min",nt:"Thighs parallel or below"},
+        {n:"Leg Press",s:4,r:"10–12",rs:"90s",nt:"Don't lock out knees at top"},
+        {n:"Romanian Deadlift",s:3,r:"10",rs:"90s",nt:"Feel the hamstring stretch — hinge, don't squat"},
+        {n:"Leg Curl (machine)",s:3,r:"12",rs:"60s",nt:"Slow eccentric — 3 seconds lowering"},
+        {n:"Leg Extension",s:3,r:"15",rs:"60s",nt:"Squeeze hard at full extension"},
+        {n:"Calf Raises",s:4,r:"15–20",rs:"45s",nt:"Full range — all the way up and down"},
+      ],
+      "Shoulders + Arms":[
+        {n:"Overhead Press (BB or DB)",s:4,r:"8–10",rs:"90s",nt:"Core braced — don't arch lower back"},
+        {n:"Lateral Raises",s:4,r:"15",rs:"60s",nt:"Slight bend in elbow, lead with pinky"},
+        {n:"Face Pulls (cable)",s:3,r:"15",rs:"60s",nt:"Toward forehead — rear delts + external rotation"},
+        {n:"Barbell Curl",s:3,r:"10",rs:"60s",nt:"Strict form — no swinging"},
+        {n:"Tricep Pushdown",s:3,r:"12",rs:"60s",nt:"Keep elbows pinned to sides"},
+        {n:"Arnold Press",s:3,r:"10",rs:"60s",nt:"Rotate through full range"},
+      ],
+      "Full Body":[
+        {n:"Deadlift",s:3,r:"6",rs:"2 min",nt:"Maximum effort — strength marker"},
+        {n:"DB Bench Press",s:3,r:"10",rs:"90s",nt:""},
+        {n:"Pull-ups or Lat Pulldown",s:3,r:"8–10",rs:"90s",nt:""},
+        {n:"Goblet Squat",s:3,r:"12",rs:"60s",nt:""},
+        {n:"Shoulder Press",s:3,r:"10",rs:"60s",nt:""},
+        {n:"Plank",s:3,r:"60s hold",rs:"30s",nt:"Squeeze glutes, brace core, breathe"},
+      ],
+      "Rest":[],
+    }
+  },
+  "Fat Loss":{
+    split:["Full Body","Full Body","Rest","Full Body","Full Body","Cardio + Core","Rest"],
+    days:{
+      "Full Body":[
+        {n:"Goblet Squat",s:4,r:"12–15",rs:"45s",nt:"Short rest — metabolic stress is the goal"},
+        {n:"DB Romanian Deadlift",s:3,r:"12",rs:"45s",nt:""},
+        {n:"Push-ups or DB Bench Press",s:4,r:"12–15",rs:"45s",nt:""},
+        {n:"Dumbbell Row",s:3,r:"12 each",rs:"45s",nt:""},
+        {n:"DB Shoulder Press",s:3,r:"12",rs:"45s",nt:""},
+        {n:"Plank",s:3,r:"45s",rs:"30s",nt:""},
+        {n:"Jump Squats or Box Step-ups",s:3,r:"15",rs:"30s",nt:"Elevates heart rate — burns extra calories"},
+      ],
+      "Cardio + Core":[
+        {n:"Incline Treadmill Walk",s:1,r:"25 mins",rs:"—",nt:"Zone 2 — you can hold a conversation"},
+        {n:"Hanging Leg Raises",s:3,r:"15",rs:"45s",nt:""},
+        {n:"Ab Wheel or Cable Crunch",s:3,r:"15",rs:"45s",nt:""},
+        {n:"Russian Twists",s:3,r:"20",rs:"30s",nt:""},
+        {n:"Plank Hold",s:3,r:"45s",rs:"30s",nt:""},
+      ],
+      "Rest":[],
+    }
+  },
+  "General Fitness":{
+    split:["Upper Body","Lower Body","Rest","Push","Pull","Cardio + Core","Rest"],
+    days:{
+      "Upper Body":[
+        {n:"DB Bench Press",s:3,r:"10–12",rs:"60s",nt:""},
+        {n:"Dumbbell Row",s:3,r:"10 each",rs:"60s",nt:""},
+        {n:"Shoulder Press",s:3,r:"10",rs:"60s",nt:""},
+        {n:"Lat Pulldown",s:3,r:"10",rs:"60s",nt:""},
+        {n:"Bicep Curl",s:2,r:"12",rs:"45s",nt:""},
+        {n:"Tricep Pushdown",s:2,r:"12",rs:"45s",nt:""},
+      ],
+      "Lower Body":[
+        {n:"Barbell Squat",s:4,r:"10",rs:"90s",nt:""},
+        {n:"Romanian Deadlift",s:3,r:"10",rs:"90s",nt:""},
+        {n:"Leg Press",s:3,r:"12",rs:"60s",nt:""},
+        {n:"Leg Curl",s:3,r:"12",rs:"60s",nt:""},
+        {n:"Calf Raises",s:3,r:"20",rs:"45s",nt:""},
+        {n:"Plank",s:3,r:"45s",rs:"30s",nt:""},
+      ],
+      "Push":[
+        {n:"Bench Press",s:4,r:"8–10",rs:"90s",nt:""},
+        {n:"Incline DB Press",s:3,r:"10",rs:"60s",nt:""},
+        {n:"Shoulder Press",s:3,r:"10",rs:"60s",nt:""},
+        {n:"Lateral Raises",s:3,r:"15",rs:"45s",nt:""},
+        {n:"Tricep Dips",s:3,r:"12",rs:"45s",nt:""},
+      ],
+      "Pull":[
+        {n:"Deadlift",s:4,r:"6–8",rs:"2 min",nt:""},
+        {n:"Pull-ups",s:3,r:"8–10",rs:"90s",nt:""},
+        {n:"Seated Row",s:3,r:"10–12",rs:"60s",nt:""},
+        {n:"Face Pulls",s:3,r:"15",rs:"45s",nt:""},
+        {n:"Barbell Curl",s:3,r:"10–12",rs:"45s",nt:""},
+      ],
+      "Cardio + Core":[
+        {n:"Treadmill / Bike",s:1,r:"20 mins",rs:"—",nt:""},
+        {n:"Hanging Leg Raises",s:3,r:"15",rs:"45s",nt:""},
+        {n:"Plank",s:3,r:"60s",rs:"30s",nt:""},
+        {n:"Russian Twists",s:3,r:"20",rs:"30s",nt:""},
+      ],
+      "Rest":[],
+    }
+  }
+};
+const DSH=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+const DFL=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+const MN=["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+// ── STATE ─────────────────────────────────────────────────
+let S={
+  profile:{name:"Ankur",weight:"",height:"",age:"",goal:"Build Muscle"},
+  alarms:{wake:"05:45",gym:"06:00",journal:"21:30",enabled:false},
+  streak:0,best:0,
+  sessions:{},// key: "YYYY-MM-DD" → {done:bool, exs:[bool]}
+  bi:0,wi:0,selDay:dayIdx()
+};
+let ntInt=null,fired={};
+
+function dayIdx(){const d=new Date().getDay();return d===0?6:d-1}
+function dk(dt){return (dt||new Date()).toISOString().split("T")[0]}
+function load(){
+  ["profile","alarms","sessions"].forEach(k=>{try{const v=localStorage.getItem("fc_"+k);if(v)S[k]=JSON.parse(v)}catch{}});
+  try{S.streak=parseInt(localStorage.getItem("fc_streak"))||0}catch{}
+  try{S.best=parseInt(localStorage.getItem("fc_best"))||0}catch{}
+  const dy=Math.floor((Date.now()-new Date(new Date().getFullYear(),0,0).getTime())/86400000);
+  S.bi=dy%BT.length; S.wi=dy%WT.length; S.selDay=dayIdx();
+}
+function save(){
+  try{localStorage.setItem("fc_profile",JSON.stringify(S.profile))}catch{}
+  try{localStorage.setItem("fc_alarms",JSON.stringify(S.alarms))}catch{}
+  try{localStorage.setItem("fc_sessions",JSON.stringify(S.sessions))}catch{}
+  try{localStorage.setItem("fc_streak",S.streak)}catch{}
+  try{localStorage.setItem("fc_best",S.best)}catch{}
+}
+
+// ── RENDER ────────────────────────────────────────────────
+function rHome(){
+  document.getElementById("h-name").textContent=S.profile.name||"Ankur";
+  document.getElementById("h-date").textContent=new Date().toLocaleDateString("en-AU",{weekday:"long",day:"numeric",month:"long"});
+  document.getElementById("h-streak").textContent=S.streak;
+  const td=dk(),ts=S.sessions[td];
+  const btn=document.getElementById("gym-btn");
+  btn.textContent=ts&&ts.done?"✓ Gym done!":"Mark gym done";
+  ts&&ts.done?btn.classList.add("ok"):btn.classList.remove("ok");
+
+  const tip=BT[S.bi];
+  document.getElementById("h-tip").innerHTML=`<div style="font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--mut);text-transform:uppercase;margin-bottom:6px">Today's Behavioral Tip #${S.bi+1}</div><div style="font-weight:800;font-size:15px;color:var(--acc);margin-bottom:6px">${tip.t}</div><div style="font-size:13px;color:#B8B8D0;line-height:1.65">${tip.b}</div>`;
+
+  const plan=PLANS[S.profile.goal]||PLANS["Build Muscle"];
+  const dt=plan.split[S.selDay],exs=plan.days[dt]||[],isR=dt==="Rest";
+  document.getElementById("h-preview").innerHTML=`<div style="font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--mut);text-transform:uppercase;margin-bottom:8px">Today — ${DFL[S.selDay]}</div><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:${isR?0:10}px"><div style="font-weight:800;font-size:17px;color:${isR?"var(--ok)":"var(--txt)"}">${dt}</div><span class="pill ${isR?"ps":"pa"}">${isR?"Rest Day":exs.length+" exercises"}</span></div>${!isR?`<button class="gbtn" onclick="go('workout')" style="font-weight:700">View Workout →</button>`:`<div style="font-size:13px;color:var(--mut)">20–30 min walk recommended. Active recovery accelerates repair.</div>`}`;
+
+  document.getElementById("h-sched").innerHTML=SCHED.map(x=>`<div class="tl"><div class="dot" style="background:${x.hi?"var(--acc)":x.ph==="n"?"#7C3AED":"var(--ok)"}"></div><div style="flex:1"><div style="font-size:11px;color:var(--mut);margin-bottom:1px">${x.tm}</div><div style="font-size:13px;font-weight:${x.hi?700:400};color:${x.hi?"var(--acc)":"#C8C8E0"}">${x.ic} ${x.lb}</div></div></div>`).join("");
+}
+
+function rWorkout(){
+  const plan=PLANS[S.profile.goal]||PLANS["Build Muscle"];
+  document.getElementById("w-split-lbl").textContent=`${S.profile.goal} — Weekly Split`;
+  document.getElementById("w-days").innerHTML=DSH.map((d,i)=>`<button class="db ${S.selDay===i?"on":""}" onclick="selDay(${i})">${d}</button>`).join("");
+
+  const dt=plan.split[S.selDay],exs=plan.days[dt]||[],isR=dt==="Rest";
+  const td=dk(),sk=`${td}_${S.selDay}`;
+  if(!S.sessions[sk])S.sessions[sk]={done:false,exs:exs.map(()=>false)};
+  if(S.sessions[sk].exs.length!==exs.length)S.sessions[sk].exs=exs.map(()=>false);
+
+  const chk=S.sessions[sk].exs,done=chk.filter(Boolean).length,tot=exs.length;
+  const pct=tot>0?Math.round(done/tot*100):0,all=tot>0&&done===tot;
+
+  document.getElementById("w-hdr").innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between"><div><div style="font-weight:800;font-size:18px;color:${isR?"var(--ok)":all?"var(--ok)":"var(--txt)"}">${dt}</div><div style="font-size:13px;color:var(--mut)">${DFL[S.selDay]}</div></div>${isR?`<span class="pill ps">Rest Day</span>`:`<span class="pill ${all?"ps":"pa"}">${all?"✓ Complete!":done+"/"+tot}</span>`}</div>`;
+  const pb=document.getElementById("w-pb");pb.style.width=pct+"%";pb.className="pb"+(all?" full":"");
+  document.getElementById("w-ex-lbl").textContent=isR?"":"Exercises — tap to tick off";
+
+  if(isR){
+    document.getElementById("w-exs").innerHTML=`<div style="text-align:center;padding:28px 16px;background:var(--card);border-radius:12px;margin-bottom:10px"><div style="font-size:44px;margin-bottom:10px">💤</div><div style="font-weight:800;font-size:16px;margin-bottom:6px">Rest & Recover</div><div style="font-size:13px;color:var(--mut);line-height:1.6">Recovery is where adaptation happens. A 20–30 min walk increases blood flow and speeds muscle repair.</div></div>`;
+  } else {
+    document.getElementById("w-exs").innerHTML=exs.map((ex,i)=>`<div class="exc ${chk[i]?"ticked":""}"><div class="chk ${chk[i]?"on":""}" onclick="tickEx(${i})">${chk[i]?"✓":""}</div><div style="flex:1"><div class="enm" style="${chk[i]?"text-decoration:line-through;color:var(--mut)":""}">${ex.n}</div><div class="ebdg"><span class="b bb">${ex.s} sets</span><span class="b bg">${ex.r} reps</span><span class="b ba">Rest ${ex.rs}</span></div>${ex.nt?`<div class="enote">💡 ${ex.nt}</div>`:""}</div></div>`).join("");
+  }
+
+  const wt=WT[S.wi];
+  document.getElementById("w-tip").innerHTML=`<div class="lbl">Workout Tip</div><div style="font-weight:800;font-size:14px;color:var(--pur);margin-bottom:5px">${wt.t}</div><div style="font-size:13px;color:#B8B8D0;line-height:1.6">${wt.b}</div>`;
+}
+
+function rProg(){
+  document.getElementById("pg-streak").textContent=S.streak;
+  const now=new Date(),tdi=dayIdx();
+  const mon=new Date(now);mon.setDate(now.getDate()-tdi);
+
+  let wdone=0;
+  const wkH=DSH.map((d,i)=>{
+    const dt=new Date(mon);dt.setDate(mon.getDate()+i);
+    const ds=dk(dt),isT=i===tdi;
+    const hd=Object.keys(S.sessions).some(k=>k.startsWith(ds)&&S.sessions[k].done);
+    if(hd)wdone++;
+    const plan=PLANS[S.profile.goal]||PLANS["Build Muscle"],isR=plan.split[i]==="Rest";
+    return`<div class="wkc ${hd?"done":isR?"rest":""} ${isT?"now":""}">${d}<br>${dt.getDate()}</div>`;
+  }).join("");
+  document.getElementById("pg-week").innerHTML=wkH;
+  document.getElementById("pg-week-sum").textContent=`${wdone} session${wdone!==1?"s":""} completed this week`;
+
+  document.getElementById("pg-month-lbl").textContent=`${MN[now.getMonth()]} ${now.getFullYear()}`;
+  const fl=new Date(now.getFullYear(),now.getMonth(),1);
+  let sd=fl.getDay();sd=sd===0?6:sd-1;
+  let cal="",mdone=0;
+  for(let i=0;i<sd;i++)cal+="<div></div>";
+  const ld=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
+  for(let d=1;d<=ld;d++){
+    const dt=new Date(now.getFullYear(),now.getMonth(),d),ds=dk(dt),isT=d===now.getDate();
+    const hd=Object.keys(S.sessions).some(k=>k.startsWith(ds)&&S.sessions[k].done);
+    if(hd)mdone++;
+    cal+=`<div class="cc ${hd?"done":""} ${isT&&!hd?"now":""}">${d}</div>`;
+  }
+  document.getElementById("pg-cal").innerHTML=cal;
+
+  const all=Object.keys(S.sessions).filter(k=>S.sessions[k].done).length;
+  document.getElementById("st-total").textContent=all;
+  document.getElementById("st-month").textContent=mdone;
+  document.getElementById("st-week").textContent=wdone;
+  document.getElementById("st-best").textContent=S.best;
+}
+
+function rTips(){
+  document.getElementById("if-rules").innerHTML=IF_THEN.map(r=>`<div class="if-card"><div class="if-lbl">IF: ${r.i}</div><div class="then-lbl">THEN: ${r.t}</div></div>`).join("");
+  uBT();uWT();
+}
+function uBT(){const t=BT[S.bi];document.getElementById("bt-title").textContent=t.t;document.getElementById("bt-body").textContent=t.b;document.getElementById("bt-ctr").textContent=`${S.bi+1} / ${BT.length}`}
+function uWT(){const t=WT[S.wi];document.getElementById("wt-title").textContent=t.t;document.getElementById("wt-body").textContent=t.b;document.getElementById("wt-ctr").textContent=`${S.wi+1} / ${WT.length}`}
+function prevBT(){S.bi=(S.bi-1+BT.length)%BT.length;uBT()}
+function nextBT(){S.bi=(S.bi+1)%BT.length;uBT()}
+function prevWT(){S.wi=(S.wi-1+WT.length)%WT.length;uWT()}
+function nextWT(){S.wi=(S.wi+1)%WT.length;uWT()}
+
+function rProfile(){
+  document.getElementById("pf-name").value=S.profile.name||"";
+  document.getElementById("pf-wt").value=S.profile.weight||"";
+  document.getElementById("pf-ht").value=S.profile.height||"";
+  document.getElementById("pf-age").value=S.profile.age||"";
+  document.getElementById("pf-goal").value=S.profile.goal||"Build Muscle";
+  document.getElementById("al-w").value=S.alarms.wake||"05:45";
+  document.getElementById("al-g").value=S.alarms.gym||"06:00";
+  document.getElementById("al-j").value=S.alarms.journal||"21:30";
+  uNT();uStats();
+}
+function uStats(){
+  const w=parseFloat(S.profile.weight),h=parseFloat(S.profile.height),age=parseFloat(S.profile.age);
+  if(!w||!h){document.getElementById("pf-nums").style.display="none";return}
+  const bmi=(w/Math.pow(h/100,2)).toFixed(1),b=parseFloat(bmi);
+  const bc=b<18.5?"#60A5FA":b<25?"var(--ok)":b<30?"var(--war)":"#EF4444";
+  const bl=b<18.5?"Underweight":b<25?"Healthy":b<30?"Overweight":"Obese";
+  const pm=Math.round(w*1.8),px=Math.round(w*2.2);
+  const tdee=age?Math.round((10*w+6.25*h-5*age+5)*1.55):null;
+  const g=S.profile.goal,tc=tdee?(g==="Fat Loss"?tdee-500:g==="Build Muscle"?tdee+300:tdee):null;
+  document.getElementById("pf-nums").style.display="block";
+  document.getElementById("pf-stats").innerHTML=`<div class="sc"><div style="font-size:11px;color:var(--mut)">BMI</div><div class="sv" style="color:${bc}">${bmi}</div><div style="font-size:12px;color:${bc}">${bl}</div></div><div class="sc"><div style="font-size:11px;color:var(--mut)">Daily Protein</div><div class="sv" style="color:var(--acc)">${pm}–${px}g</div><div style="font-size:12px;color:var(--mut)">target</div></div>${tdee?`<div class="sc" style="grid-column:1/-1"><div style="font-size:11px;color:var(--mut)">Daily Calories (${g})</div><div class="sv" style="color:var(--pur)">${tc?tc.toLocaleString():"—"} kcal</div><div style="font-size:12px;color:var(--mut)">${g==="Fat Loss"?"−500 deficit from "+tdee.toLocaleString()+" TDEE":g==="Build Muscle"?"+300 surplus from "+tdee.toLocaleString()+" TDEE":"Maintenance"}</div></div>`:""}`;
+}
+function uNT(){const tgl=document.getElementById("nt-tgl"),lbl=document.getElementById("nt-lbl");S.alarms.enabled?(tgl.classList.add("on"),lbl.textContent="Reminders Active 🟢"):(tgl.classList.remove("on"),lbl.textContent="In-app Reminders")}
+
+// ── ACTIONS ───────────────────────────────────────────────
+function go(tab){
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("on"));
+  document.querySelectorAll(".nb").forEach(b=>b.classList.remove("on"));
+  document.getElementById("p-"+tab).classList.add("on");
+  document.getElementById("nb-"+tab).classList.add("on");
+  if(tab==="progress")rProg();
+  else if(tab==="workout")rWorkout();
+  else if(tab==="tips")rTips();
+  else if(tab==="profile")rProfile();
+  else if(tab==="home")rHome();
+  window.scrollTo(0,0);
+}
+
+function selDay(i){S.selDay=i;rWorkout()}
+
+function tickEx(idx){
+  const td=dk(),sk=`${td}_${S.selDay}`;
+  const plan=PLANS[S.profile.goal]||PLANS["Build Muscle"],dt=plan.split[S.selDay],exs=plan.days[dt]||[];
+  if(!S.sessions[sk])S.sessions[sk]={done:false,exs:exs.map(()=>false)};
+  S.sessions[sk].exs[idx]=!S.sessions[sk].exs[idx];
+  const all=S.sessions[sk].exs.every(Boolean)&&exs.length>0;
+  if(all&&!S.sessions[sk].done){
+    S.sessions[sk].done=true;
+    if(!S.sessions[td]||!S.sessions[td].done){
+      if(!S.sessions[td])S.sessions[td]={done:true,exs:[]};
+      else S.sessions[td].done=true;
+      S.streak++;if(S.streak>S.best)S.best=S.streak;
+      toast("🔥 Session complete! Streak: "+S.streak+" days!");
+    }
+  }
+  save();rWorkout();rHome();
+}
+
+function markGym(){
+  const td=dk();
+  if(!S.sessions[td])S.sessions[td]={done:false,exs:[]};
+  const was=S.sessions[td].done;
+  S.sessions[td].done=!was;
+  if(!was){S.streak++;if(S.streak>S.best)S.best=S.streak;toast("🔥 Gym logged! Streak: "+S.streak+" days!")}
+  else S.streak=Math.max(0,S.streak-1);
+  save();rHome();
+}
+
+function saveProfile(){
+  S.profile={name:document.getElementById("pf-name").value||"Ankur",weight:document.getElementById("pf-wt").value,height:document.getElementById("pf-ht").value,age:document.getElementById("pf-age").value,goal:document.getElementById("pf-goal").value};
+  save();uStats();rHome();rWorkout();toast("✓ Profile saved!");
+}
+function saveAlarms(){
+  S.alarms={...S.alarms,wake:document.getElementById("al-w").value,gym:document.getElementById("al-g").value,journal:document.getElementById("al-j").value};
+  save();
+}
+async function toggleNotif(){
+  if(!("Notification"in window)){toast("Notifications not supported in this browser.");return}
+  if(Notification.permission!=="granted"){const p=await Notification.requestPermission();if(p!=="granted"){toast("Permission denied — check browser settings.");return}}
+  S.alarms.enabled=!S.alarms.enabled;save();uNT();
+  S.alarms.enabled?(startNT(),toast("Reminders enabled ✓")):(stopNT(),toast("Reminders paused."));
+}
+function startNT(){stopNT();ntInt=setInterval(()=>{if(!S.alarms.enabled)return;const n=new Date();if(n.getSeconds()>20)return;const hm=String(n.getHours()).padStart(2,"0")+":"+String(n.getMinutes()).padStart(2,"0"),k=n.toDateString()+"_"+hm;if(fired[k])return;if(hm===S.alarms.journal){fired[k]=true;showN("Wind down 📓","Journal open. Plan tomorrow. Phone off at 10PM.")}if(hm===S.alarms.wake){fired[k]=true;showN("Rise & grind, "+(S.profile.name||"Ankur")+"! 🔥","Feet on floor in 60 seconds. The gym is waiting.")}if(hm===S.alarms.gym){fired[k]=true;showN("Time to GO! 🏋️","Out the door NOW. You'll be training by 6:10AM.")}},15000)}
+function stopNT(){if(ntInt){clearInterval(ntInt);ntInt=null}}
+function showN(t,b){if(Notification.permission==="granted")new Notification(t,{body:b})}
+function toast(msg){const el=document.getElementById("toast");el.textContent=msg;el.style.opacity="1";el.style.transform="translateX(-50%) translateY(0)";setTimeout(()=>{el.style.opacity="0";el.style.transform="translateX(-50%) translateY(16px)"},2800)}
+
+// ── INIT ──────────────────────────────────────────────────
+window.addEventListener("load",()=>{
+  load();rHome();rTips();
+  if(S.alarms.enabled&&"Notification"in window&&Notification.permission==="granted")startNT();
+  setTimeout(()=>{document.getElementById("ldr").style.display="none";document.getElementById("p-home").classList.add("on")},600);
+});
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
